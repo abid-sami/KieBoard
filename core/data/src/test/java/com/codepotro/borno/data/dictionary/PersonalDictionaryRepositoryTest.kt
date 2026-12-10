@@ -1,4 +1,4 @@
-﻿package com.codepotro.borno.data.dictionary
+package com.codepotro.borno.data.dictionary
 
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -79,7 +79,8 @@ class PersonalDictionaryRepositoryTest {
 
         repo.addOrUpdate(word = "আসসালামু আলাইকুম", shortcut = "asm", language = "all")
         repo.addOrUpdate(word = "আমাদের বিদ্যালয়", shortcut = null, language = "bn")
-        repo.addOrUpdate(word = "Antigravity", shortcut = "ag", language = "en")
+        repo.addOrUpdate(word = "Antigravity", shortcut = null, language = "en")
+        repo.addOrUpdate(word = "ragib@gmail.com", shortcut = "rag", language = "all")
         repo.addOrUpdate(word = "Hello World Extra", shortcut = "helloworld", language = "en")
 
         // 1. Shorter shortcuts (length 2-4) require full shortcut typing:
@@ -94,11 +95,16 @@ class PersonalDictionaryRepositoryTest {
         val fullShortcut = repo.getPrefixMatches("asm", "bn")
         assertTrue(fullShortcut.any { it.word == "আসসালামু আলাইকুম" })
 
+        // Shortcut entry whose word shares a prefix with the shortcut must NOT trigger before full shortcut
+        assertFalse(repo.getPrefixMatches("r", "en").any { it.word == "ragib@gmail.com" })
+        assertFalse(repo.getPrefixMatches("ra", "en").any { it.word == "ragib@gmail.com" })
+        assertTrue(repo.getPrefixMatches("rag", "en").any { it.word == "ragib@gmail.com" })
+
         // 2. Word prefix lookup "আম" -> suggests আমাদের বিদ্যালয়
         val prefixWord = repo.getPrefixMatches("আম", "bn")
         assertTrue(prefixWord.any { it.word == "আমাদের বিদ্যালয়" })
 
-        // 3. English word prefix "Anti" -> suggests Antigravity
+        // 3. English word prefix "Anti" (without shortcut) -> suggests Antigravity
         val prefixEn = repo.getPrefixMatches("Anti", "en")
         assertTrue(prefixEn.any { it.word == "Antigravity" })
 

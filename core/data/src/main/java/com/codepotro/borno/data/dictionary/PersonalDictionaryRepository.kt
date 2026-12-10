@@ -113,7 +113,9 @@ class PersonalDictionaryRepository internal constructor(private val baseDir: Fil
 
     /**
      * Returns candidate entries whose shortcut or expanded word starts with [prefix].
-     * Exact shortcut matches and word prefix matches are prioritized.
+     * Exact shortcut matches and word prefix matches (for entries without a shortcut) are prioritized.
+     * Entries with a shortcut are only matched by their shortcut so typing the first letter(s)
+     * of the expanded word does not trigger them prematurely.
      * Shorter shortcuts (length 2-4) require typing the full shortcut to prevent single-character false triggers.
      * Longer shortcuts (length > 4) allow prefix matching when at least 4 characters have been typed.
      */
@@ -134,7 +136,7 @@ class PersonalDictionaryRepository internal constructor(private val baseDir: Fil
         }
 
         for (entry in entriesMap.values) {
-            if (entry.matchesLanguage(layoutLang) && results.none { it.id == entry.id }) {
+            if (entry.shortcut.isNullOrBlank() && entry.matchesLanguage(layoutLang) && results.none { it.id == entry.id }) {
                 val matchesWord = entry.word.startsWith(clean, ignoreCase = true)
                 if (matchesWord) {
                     results.add(entry)
