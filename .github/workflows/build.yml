@@ -1,15 +1,57 @@
+name: Build Kiebord APK
 
-      - name: Build Rust with Detailed Logs
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    env:
+      ANDROID_NDK_VERSION: 26.2.11394342
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK and NDK
         run: |
-          set -o pipefail
-          CARGO_TERM_COLOR=never RUST_BACKTRACE=full ./gradlew :feature:ime:buildRustCore --info --stacktrace --console=plain 2>&1 | tee rust-build.log
+          yes | sdkmanager --licenses > /dev/null || true
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0" "ndk;${ANDROID_NDK_VERSION}"
 
-      - name: Upload Rust Build Logs
-        if: always()
+      - name: Configure Android NDK
+        run: |
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_ROOT=$ANDROID_SDK_ROOT/ndk/${ANDROID_NDK_VERSION}" >> "$GITHUB_ENV"
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: |
+            aarch64-linux-android
+            armv7-linux-androideabi
+            x86_64-linux-android
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --stacktrace --console=plain
+
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Rust-Build-Logs
-          path: rust-build.log
-
-      - name: Build APK
-        run: ./gradlew assembleDebug
+          name: Kiebord-debug-APK
+          path: app/build/outputs/apk/debug/*.apk
